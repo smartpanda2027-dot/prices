@@ -1,0 +1,14 @@
+{
+  "name": "فاتورة ماركت باندا",
+  "short_name": "فاتورة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./invoice.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f4",
+  "theme_color": "#0b6b4f",
+  "icons": [
+    {"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}
+  ]
+}
