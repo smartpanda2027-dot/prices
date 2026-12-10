@@ -21,7 +21,8 @@
   --bg:#111715; --surface:#1a2320; --fg:#e8efeb; --muted:#9aaba3; --line:#2b3732;
   --accent:#5fd0a5; --on-accent:#08231a; --acc-soft:#1b3a2f; --bad:#ff8b7a; --bad-bg:#3d1d19; color-scheme:dark}}
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;touch-action:manipulation}
+button,.tab,.addb{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
@@ -69,6 +70,8 @@ footer{color:var(--muted);font-size:13px;padding-block:14px}
 .stp{display:flex;align-items:center;gap:6px}
 .stp button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);font:800 24px var(--font);line-height:1}
 .stp b{min-width:34px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.qin{width:68px;height:44px;text-align:center;font:800 20px var(--font);color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:0 4px;outline:none;-webkit-appearance:none;font-variant-numeric:tabular-nums}
+.qin:focus{border-color:var(--accent);background:var(--surface)}
 .pr{border:0;background:none;color:var(--muted);font:600 15px var(--font);text-decoration:underline dotted;padding:6px;direction:ltr}
 .lt{font-weight:800;font-size:19px;color:var(--accent);direction:ltr;font-variant-numeric:tabular-nums}
 .tot{background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:14px 16px;margin-top:14px}
@@ -265,7 +268,7 @@ function bump(k,d){
 function renderInv(){
   const it=INV.items,box=$('invList');
   box.innerHTML=it.length?it.map(x=>'<div class="it"><div class="top"><div class="nm">'+esc(x.n)+'</div><button class="x" data-a="del" data-k="'+esc(x.k)+'" type="button" aria-label="حذف">×</button></div>'+
-    '<div class="bt"><div class="stp"><button data-a="inc" data-k="'+esc(x.k)+'" type="button" aria-label="زيادة">+</button><b>'+x.q+'</b><button data-a="dec" data-k="'+esc(x.k)+'" type="button" aria-label="نقصان">−</button></div>'+
+    '<div class="bt"><div class="stp"><button data-a="inc" data-k="'+esc(x.k)+'" type="button" aria-label="زيادة">+</button><input class="qin" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" aria-label="الكمية" data-q="'+esc(x.k)+'" value="'+x.q+'"><button data-a="dec" data-k="'+esc(x.k)+'" type="button" aria-label="نقصان">−</button></div>'+
     '<button class="pr" data-a="price" data-k="'+esc(x.k)+'" type="button">× '+fmt(x.p)+(x.lp!=null&&x.p!==x.lp?' *':'')+'</button><div class="lt">'+fmt(lineTotal(x))+'</div></div></div>').join(''):
     '<div class="empty">الفاتورة فارغة. امسح الباركود أو اكتب اسم المادة لإضافتها.</div>';
   $('totBox').hidden=!it.length;$('saveInv').hidden=!it.length;$('clearInv').hidden=!it.length;
@@ -290,6 +293,25 @@ $('invList').addEventListener('click',e=>{
   else if(a==='del'){INV.items=INV.items.filter(x=>x.k!==k);saveDraft();renderInv();badges()}
   else if(a==='price')editPrice(k);
 });
+/* تعديل الكمية بالكتابة */
+const QMAX=9999;
+function qtyFrom(el){const v=parseInt(toLatin(el.value).replace(/\D/g,''),10);return isNaN(v)?0:Math.min(v,QMAX)}
+$('invList').addEventListener('focusin',e=>{if(!e.target.classList.contains('qin'))return;const el=e.target;setTimeout(()=>{try{el.select();el.setSelectionRange(0,99)}catch(x){}},0)});
+$('invList').addEventListener('input',e=>{
+  const el=e.target;if(!el.classList.contains('qin'))return;
+  const it=INV.items.find(x=>x.k===el.dataset.q);if(!it)return;
+  const v=qtyFrom(el);if(v<1)return;           // أثناء الكتابة: تجاهل الفارغ والصفر
+  it.q=v;saveDraft();
+  const lt=el.closest('.it').querySelector('.lt');if(lt)lt.textContent=fmt(lineTotal(it));
+  updTot();
+});
+$('invList').addEventListener('focusout',e=>{
+  const el=e.target;if(!el.classList.contains('qin'))return;
+  const it=INV.items.find(x=>x.k===el.dataset.q);if(!it)return;
+  const v=qtyFrom(el);if(v>=1)it.q=v;          // الصفر أو الفارغ يرجعان إلى الكمية السابقة
+  saveDraft();renderInv();badges();
+});
+$('invList').addEventListener('keydown',e=>{if(e.target.classList.contains('qin')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 $('disc').addEventListener('input',e=>{const v=Math.max(0,parseInt(toLatin(e.target.value).replace(/\D/g,''),10)||0);INV.disc=v;saveDraft();updTot()});
 $('disc').addEventListener('blur',renderInv);
 $('paid').addEventListener('input',e=>{const v=Math.max(0,parseInt(toLatin(e.target.value).replace(/\D/g,''),10)||0);INV.paid=v;saveDraft();updTot()});
