@@ -298,7 +298,7 @@ function rrow(x){
 function stripHTML(n,tg){
   const all=recentItems(),list=all.slice(0,n);
   if(!list.length)return '<div class="hint">وجّه الكاميرا نحو الباركود التالي.</div>';
-  return '<div class="rh"><span>آخر المواد</span><span>'+(UNDO?'<button class="undo" data-a="undo" type="button">↶ تراجع</button>':'')+(tg&&all.length>1?'<button data-a="tg" type="button">'+(n===1?'عرض 3':'طي')+'</button>':'')+'</span></div>'+list.map(rrow).join('');
+  return '<div class="rh"><span>آخر المواد</span><span>'+(UNDO?'<button class="undo" data-a="undo" type="button">↶ تراجع</button>':'')+(tg&&all.length>1?'<button data-a="tg" type="button">'+(n===1?'عرض 3':'طي')+'</button>':'')+'</span></div>'+list.slice().reverse().map(rrow).join('');   // الأقدم في الأعلى والأحدث في الأسفل
 }
 function renderRecent(){
   const box=$('rcI'),show=!ilist.hidden&&INV.items.length>0;
